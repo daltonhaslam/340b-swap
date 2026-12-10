@@ -71,8 +71,13 @@ writeFileSync(`${DOCS}index.html`, html);
 // Per-state pages, robots.txt, sitemap.xml and llms.txt: all generated from the same data, so nothing here is hand-kept.
 // State pages sit in subfolders, so the stylesheet's and preload's font paths are made absolute.
 const abs = (s) => s.replaceAll('url(fonts/', 'url(/fonts/').replaceAll('href="fonts/', 'href="/fonts/');
+// The stylesheet is written once, content-hashed, and linked (CSP style-src allows 'self'); not inlined into 52 pages.
 rmSync(`${DOCS}state`, { recursive: true, force: true });
-const statePages = renderStatePages(data, { shell: read('src/state-shell.html'), css: abs(css), preload: abs(preload) });
+const stateCss = abs(css);
+const cssName = `site.${sha(stateCss)}.css`;
+mkdirSync(`${DOCS}state`, { recursive: true });
+writeFileSync(`${DOCS}state/${cssName}`, stateCss);
+const statePages = renderStatePages(data, { shell: read('src/state-shell.html'), css: `/state/${cssName}`, preload: abs(preload) });
 for (const p of statePages) {
   mkdirSync(dirname(`${DOCS}${p.path}`), { recursive: true });
   writeFileSync(`${DOCS}${p.path}`, p.html);

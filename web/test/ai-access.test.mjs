@@ -20,7 +20,7 @@ const { robotsTxt, sitemapXml, llmsTxt } = await import('../src/js/discovery.js'
 const RAW = JSON.parse(readFileSync(root('web/src/data/swap.json'), 'utf8'));
 const real = decode(RAW);
 const TEMPLATE = readFileSync(root('web/src/state-shell.html'), 'utf8');
-const pages = (data) => renderStatePages(data, { shell: TEMPLATE, css: '', preload: '' });
+const pages = (data) => renderStatePages(data, { shell: TEMPLATE, css: '/state/site.css', preload: '' });
 const dom = (html) => parseHTML(html).document;
 const ldBlocks = (html) => [...dom(html).querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent));
 
@@ -46,7 +46,7 @@ test('state list: every state with hospitals, sorted by name, hospitals sorted b
   assert.deepEqual(list[1].hospitals.map((x) => x.ccn), ['999991', '999992']);
 });
 
-test('hostile names are escaped, never markup, and JSON-LD stays valid', () => {
+test('hostile names are escaped, never markup, and every ld+json block parses', () => {
   const out = pages(fixture);
   const va = out.find((p) => p.path === 'state/va/index.html').html;
   assert.ok(!va.includes('<b>'), 'raw tag leaked');
@@ -156,4 +156,12 @@ test('built: llms.txt has the required parts and every same-site link resolves',
       assert.equal(res.status, 200, l);
     }
   } finally { server.close(); }
+});
+
+test('state pages link one shared same-origin stylesheet instead of inlining CSS', () => {
+  const html = readFileSync(root('docs/state/va/index.html'), 'utf8');
+  assert.ok(!html.includes('<style'), 'inline CSS');
+  const href = dom(html).querySelector('link[rel="stylesheet"]').getAttribute('href');
+  assert.match(href, /^\/state\/site\.[0-9a-f]{10}\.css$/);
+  assert.ok(existsSync(root(`docs${href}`)));
 });
