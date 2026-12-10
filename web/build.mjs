@@ -77,7 +77,11 @@ const stateCss = abs(css);
 const cssName = `site.${sha(stateCss)}.css`;
 mkdirSync(`${DOCS}state`, { recursive: true });
 writeFileSync(`${DOCS}state/${cssName}`, stateCss);
-const statePages = renderStatePages(data, { shell: read('src/state-shell.html'), css: `/state/${cssName}`, preload: abs(preload) });
+// Same va-init.js the home bundle imports (query/hash stripping), as a same-origin file so state pages carry no inline script.
+const vaJs = (await build({ entryPoints: [here('src/js/va-init.js')], bundle: true, format: 'iife', minify: true, write: false, target: 'es2020' })).outputFiles[0].text;
+const vaName = `va-init.${sha(vaJs)}.js`;
+writeFileSync(`${DOCS}state/${vaName}`, vaJs);
+const statePages = renderStatePages(data, { shell: read('src/state-shell.html'), css: `/state/${cssName}`, preload: abs(preload), vaInit: `/state/${vaName}` });
 for (const p of statePages) {
   mkdirSync(dirname(`${DOCS}${p.path}`), { recursive: true });
   writeFileSync(`${DOCS}${p.path}`, p.html);

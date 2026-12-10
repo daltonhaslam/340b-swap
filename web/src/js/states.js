@@ -94,11 +94,11 @@ function indexMain(list, data) {
 }
 
 // -> [{ path, html }] for docs/: the index and one page per state, in a fixed order.
-export function renderStatePages(data, { shell, css, preload }) {
+export function renderStatePages(data, { shell, css, preload, vaInit }) {
   const list = stateList(data);
   const page = (path, url, title, desc, ld, main) => {
     const body = h('div', { class: 'page state-page' }, renderTopbar({ home: '/', search: false }), h('main', { id: 'main' }, main), renderFooter()).outerHTML;
-    const vals = { TITLE: attr(title), DESC: attr(desc), URL: url, ORIGIN: SITE.url, PRELOAD: preload, CSS: css, JSONLD: jsonLd(ld), BODY: body };
+    const vals = { TITLE: attr(title), DESC: attr(desc), URL: url, ORIGIN: SITE.url, PRELOAD: preload, CSS: css, VAINIT: vaInit, JSONLD: jsonLd(ld), BODY: body };
     return { path, html: shell.replace(/%([A-Z]+)%/g, (m, k) => (k in vals ? vals[k] : m)) };
   };
   const out = [page('state/index.html', `${SITE.url}/state/`, `${SITE.name}, state by state`,

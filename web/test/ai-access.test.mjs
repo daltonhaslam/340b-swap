@@ -20,7 +20,7 @@ const { robotsTxt, sitemapXml, llmsTxt } = await import('../src/js/discovery.js'
 const RAW = JSON.parse(readFileSync(root('web/src/data/swap.json'), 'utf8'));
 const real = decode(RAW);
 const TEMPLATE = readFileSync(root('web/src/state-shell.html'), 'utf8');
-const pages = (data) => renderStatePages(data, { shell: TEMPLATE, css: '/state/site.css', preload: '' });
+const pages = (data) => renderStatePages(data, { shell: TEMPLATE, css: '/state/site.css', preload: '', vaInit: '/state/va-init.js' });
 const dom = (html) => parseHTML(html).document;
 const ldBlocks = (html) => [...dom(html).querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent));
 
@@ -164,4 +164,17 @@ test('state pages link one shared same-origin stylesheet instead of inlining CSS
   const href = dom(html).querySelector('link[rel="stylesheet"]').getAttribute('href');
   assert.match(href, /^\/state\/site\.[0-9a-f]{10}\.css$/);
   assert.ok(existsSync(root(`docs${href}`)));
+});
+
+test('every state page loads the query/hash-stripping script before the insights script', () => {
+  const states = pages(real);
+  for (const p of states) {
+    const scripts = [...dom(p.html).querySelectorAll('script[src]')].map((s) => s.getAttribute('src'));
+    const va = scripts.findIndex((s) => /^\/state\/va-init\./.test(s) || s === '/state/va-init.js');
+    const ins = scripts.indexOf('/_vercel/insights/script.js');
+    assert.ok(va >= 0 && ins > va, p.path);
+  }
+  const built = readFileSync(root('docs/state/va/index.html'), 'utf8');
+  const src = dom(built).querySelector('script[src^="/state/va-init."]').getAttribute('src');
+  assert.match(readFileSync(root(`docs${src}`), 'utf8'), /beforeSend/);
 });
