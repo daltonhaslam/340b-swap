@@ -53,7 +53,7 @@ export function mountSearch(root, data, { onSelect }) {
       onmousedown: (e) => { e.preventDefault(); choose(x); },
     }, h('span', { class: 'find-name' }, x.name),
     h('span', { class: 'find-meta' }, [x.city, stateName(x.st)].filter(Boolean).join(', ')),
-    h('span', { class: `find-net ${x.net < 0 ? 'neg' : 'pos'}` }, pct(x.netPct)))));
+    h('span', { class: `find-net ${x.net == null ? '' : x.net < 0 ? 'neg' : 'pos'}` }, x.net == null ? 'no estimate' : pct(x.netPct)))));
     if (!results.length && input.value.trim()) {
       list.replaceChildren(h('li', { class: 'find-empty', role: 'option', 'aria-disabled': 'true' },
         'No match. Maryland hospitals and critical access hospitals aren’t paid this way, so they aren’t here. '

@@ -25,7 +25,10 @@ export function statusLine(x) {
   }
 }
 
+export const NO_ESTIMATE = 'CMS gives no estimate';
+
 export function verdict(x) {
+  if (x.net == null) return `${NO_ESTIMATE} of this hospital’s 2027 change, so this site shows no figure for it.`;
   const lessOrMore = x.net < 0 ? 'CMS estimates it gets less in 2027.' : 'CMS estimates it gets more in 2027.';
   if (x.net < 0) {
     if (x.cut < 0 && -x.cut > x.gain) {
@@ -82,6 +85,7 @@ function bars(items, net, m) {
 }
 
 export function renderStatement(x, data, { onCopy, onSave } = {}) {
+  if (x.net == null) return renderNoEstimate(x, { onCopy, onSave });
   const C = data.meta.constants;
   const items = lines(x, C);
   const B = bars(items, x.net, x.m);
@@ -129,6 +133,27 @@ export function renderStatement(x, data, { onCopy, onSave } = {}) {
       h('p', null, 'The total is CMS’s. The first three lines are this site’s model of how it splits; the last line is whatever is left.'
         + ' Dollars are Medicare payments plus patient copays, simulated by CMS from 2025 claims.'),
       prop ? h('p', null, prop) : null,
+      h('div', { class: 'st-actions' },
+        onCopy ? h('button', { type: 'button', class: 'btn', onclick: onCopy }, 'Copy link to this hospital') : null,
+        onSave ? h('button', { type: 'button', class: 'btn', onclick: onSave }, 'Save as image') : null,
+        h('span', { class: 'st-status-msg', role: 'status', 'aria-live': 'polite' }))));
+}
+
+// A hospital CMS gave no 2027 estimate for: name, place and status, with no dollar figures (there is no total to split).
+function renderNoEstimate(x, { onCopy, onSave }) {
+  const place = [x.city, stateName(x.st)].filter(Boolean).join(', ');
+  return h('article', { class: 'statement', 'aria-labelledby': 'st-name' },
+    h('header', { class: 'st-head' },
+      h('div', null,
+        h('h3', { id: 'st-name' }, x.name),
+        h('p', { class: 'st-place' }, place),
+        h('p', { class: 'st-ids' }, `Medicare CCN ${x.ccn}`)),
+      h('p', { class: 'st-big' },
+        h('span', { class: 'st-big-n' }, 'No estimate'),
+        h('span', { class: 'st-big-l' }, `${NO_ESTIMATE} for 2027`))),
+    h('p', { class: 'st-verdict' }, verdict(x)),
+    h('p', { class: 'st-status' }, statusLine(x)),
+    h('footer', { class: 'st-foot' },
       h('div', { class: 'st-actions' },
         onCopy ? h('button', { type: 'button', class: 'btn', onclick: onCopy }, 'Copy link to this hospital') : null,
         onSave ? h('button', { type: 'button', class: 'btn', onclick: onSave }, 'Save as image') : null,
