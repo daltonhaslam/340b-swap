@@ -16,8 +16,9 @@ export function decode(raw) {
   const hospitals = rows.map((r, i) => {
     const o = { i };
     cols.forEach((c, i) => { o[c] = r[i]; });
-    o.net = o.n - o.m;
-    o.netPct = o.m > 0 ? (100 * o.net) / o.m : 0;
+    // CMS's change is 2027 minus 2026. If either is missing there is no figure: null, never -m or $0.
+    o.net = o.n == null || o.m == null ? null : o.n - o.m;
+    o.netPct = o.net == null ? null : o.m > 0 ? (100 * o.net) / o.m : 0;
     o.search = `${o.name} ${o.city} ${o.st} ${o.ccn}`.toLowerCase();
     o.group = groupOf(o);
     return o;
@@ -26,6 +27,8 @@ export function decode(raw) {
 }
 
 const sum = (xs, f) => xs.reduce((a, x) => a + f(x), 0);
+// Hospitals with a CMS estimate. Sums and shares of CMS's change use only these, so a missing figure never counts as $0.
+const est = (hs) => hs.filter((x) => x.net != null);
 
 function totals(hs, meta) {
   const C = meta.constants;
@@ -34,8 +37,9 @@ function totals(hs, meta) {
   const raise = sum(hs, (x) => x.gain);
   const groups = Object.fromEntries(GROUPS.map((g) => {
     const xs = hs.filter((x) => x.group === g.key);
-    const m = sum(xs, (x) => x.m);
-    const net = sum(xs, (x) => x.net);
+    const ex = est(xs);
+    const m = sum(ex, (x) => x.m);
+    const net = sum(ex, (x) => x.net);
     return [g.key, { n: xs.length, losers: xs.filter((x) => x.net < 0).length, m, net, pct: m ? (100 * net) / m : 0,
       cut: sum(xs, (x) => x.cut), gain: sum(xs, (x) => x.gain), raiseShare: sum(xs, (x) => x.gain) / raise }];
   }));
@@ -45,8 +49,8 @@ function totals(hs, meta) {
     n: hs.length,
     gainers,
     losers,
-    m: sum(hs, (x) => x.m),
-    net: sum(hs, (x) => x.net),
+    m: sum(est(hs), (x) => x.m),
+    net: sum(est(hs), (x) => x.net),
     groups,
     states: byState(hs),
     // National 340B and non-drug payment bases implied by CMS's own figures (not the model): $4.65B is 32.08% of the
@@ -65,7 +69,8 @@ function byState(hs) {
   hs.forEach((x, i) => {
     const s = by.get(x.st) || { st: x.st, idx: [], n: 0, n340: 0, losers: 0, m: 0, part: 0, net: 0 };
     s.idx.push(i);
-    s.n += 1; s.m += x.m; s.net += x.net; s.part += x.cut + x.gain + x.off;
+    s.n += 1;
+    if (x.net != null) { s.m += x.m; s.net += x.net; s.part += x.cut + x.gain + x.off; }
     if (x.group === 'in340') s.n340 += 1;
     if (x.net < 0) s.losers += 1;
     by.set(x.st, s);
@@ -73,7 +78,9 @@ function byState(hs) {
   const out = [...by.values()];
   for (const s of out) {
     s.pct = s.m ? (100 * s.net) / s.m : 0;
-    s.idx.sort((a, b) => hs[a].netPct - hs[b].netPct);
+    // Hospitals with no estimate go last in their strip.
+    const key = (i) => hs[i].netPct ?? Infinity;
+    s.idx.sort((a, b) => (key(a) === key(b) ? 0 : key(a) < key(b) ? -1 : 1));
   }
   return out.sort((a, b) => a.pct - b.pct);
 }
@@ -86,7 +93,7 @@ const cutRate = (C, discount) => 1 - (1 - discount) / C.oldRate;
 export function whatIf(data, discount) {
   const C = data.meta.constants;
   const k = cutRate(C, discount) / C.cut;   // how much bigger (or smaller) the cut and the raise get
-  return data.hospitals.map((x) => (x.m > 0 ? (100 * (x.net + (k - 1) * (x.cut + x.gain))) / x.m : 0));
+  return data.hospitals.map((x) => (x.net == null ? null : x.m > 0 ? (100 * (x.net + (k - 1) * (x.cut + x.gain))) / x.m : 0));
 }
 
 export { cutRate };

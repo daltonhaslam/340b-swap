@@ -131,6 +131,6 @@ export function stateTable(data) {
       h('thead', null, h('tr', null, ['State', 'Hospitals', 'In 340B', 'Get less', '340B parts', 'Every change'].map((t) => h('th', { scope: 'col' }, t)))),
       h('tbody', null, rows.map((s) => h('tr', null, h('th', { scope: 'row' }, stateName(s.st)), h('td', null, count(s.n)), h('td', null, count(s.n340)),
         h('td', null, count(s.losers)),
-        h('td', null, `${moneyShort(s.part, { sign: true })} (${pct((100 * s.part) / s.m)})`),
-        h('td', null, `${moneyShort(s.net, { sign: true })} (${pct((100 * s.net) / s.m)})`)))))));
+        h('td', null, `${moneyShort(s.part, { sign: true })} (${s.m ? pct((100 * s.part) / s.m) : 'n/a'})`),
+        h('td', null, `${moneyShort(s.net, { sign: true })} (${s.m ? pct((100 * s.net) / s.m) : 'n/a'})`)))))));
 }

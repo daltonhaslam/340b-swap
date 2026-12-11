@@ -85,7 +85,8 @@ export function mountStory(field, data, { onSelect }) {
     const loss = [];
     const gain = [];
     const zero = [];
-    S.values.forEach((v, i) => (v < 0 ? loss : v > 0 ? gain : zero).push(i));
+    // A hospital with no CMS estimate (null) gets no dot: it is in none of the lists, so it is never drawn or hit-tested.
+    S.values.forEach((v, i) => { if (v != null) (v < 0 ? loss : v > 0 ? gain : zero).push(i); });
     byColor = [loss, gain, zero];
   }
   const C0 = data.meta.constants.discount;
@@ -99,6 +100,8 @@ export function mountStory(field, data, { onSelect }) {
   sortColors();
 
   // ---- layouts ------------------------------------------------------------------------------------------------------
+  // The hospitals that get a dot: those with a value under the current layout's numbers.
+  const placed = (idx) => idx.filter((i) => S.values[i] != null);
   function pad() { return { l: S.w < 600 ? 14 : 28, r: S.w < 600 ? 14 : 28, t: 30, b: 40 }; }
 
   function axisTicks(P, ticks) {
@@ -109,7 +112,7 @@ export function mountStory(field, data, { onSelect }) {
   const LAYOUTS = {
     swarm() {
       const P = pad();
-      const all = [...Array(N).keys()];
+      const all = placed([...Array(N).keys()]);
       const w = S.w - P.l - P.r;
       const d = fitPitch(S.values, [all], w, S.h - P.t - P.b);
       stack(S.values, all, P.l, w, P.t + (S.h - P.t - P.b) / 2, d, S.tx, S.ty);
@@ -119,7 +122,7 @@ export function mountStory(field, data, { onSelect }) {
     rows() {
       const P = { ...pad(), t: 34 };  // top band keeps the legend clear of the first row's label
       const w = S.w - P.l - P.r;
-      const groups = rowIdx;
+      const groups = rowIdx.map(placed);
       const labelH = 22;
       const avail = S.h - P.t - P.b - labelH * groups.length - 6 * (groups.length - 1);
       const d = fitPitch(S.values, groups, w, avail);
@@ -143,6 +146,7 @@ export function mountStory(field, data, { onSelect }) {
       const X = (b) => P.l + (Math.min(b, XMAX) / XMAX) * (S.w - P.l - P.r);
       const Y = (v) => P.t + ((YHI - Math.min(YHI, Math.max(YLO, v))) / (YHI - YLO)) * (S.h - P.t - P.b);
       hs.forEach((x, i) => {
+        if (S.values[i] == null) return;
         S.tx[i] = X(x.b) + (x.b > 0 ? 0 : ((i * 7919) % 13) * 0.9);
         S.ty[i] = Y(S.values[i]);
       });
@@ -154,7 +158,7 @@ export function mountStory(field, data, { onSelect }) {
       // A ranked ledger: two columns of state strips, from the biggest loser (CMS net, all changes) to the biggest
       // gainer. Each strip packs the state's hospitals in R rows, the ones that get less first.
       const P = { l: S.w < 600 ? 4 : 8, r: 8, t: 32, b: 12 };  // top band keeps the legend clear of the first rows
-      const rows = data.totals.states.map((s) => ({ st: s.st, list: s.idx, pct: s.pct }));
+      const rows = data.totals.states.map((s) => ({ st: s.st, list: placed(s.idx), pct: s.pct }));
       const per = Math.ceil(rows.length / 2);
       const gutter = S.w < 600 ? 10 : 24;
       const colW = (S.w - P.l - P.r - gutter) / 2;
@@ -285,12 +289,12 @@ export function mountStory(field, data, { onSelect }) {
     ctx.strokeStyle = colors.ink;
     ctx.lineWidth = 2;
     for (const i of [S.hover, S.selected]) {
-      if (i < 0) continue;
+      if (i < 0 || S.values[i] == null) continue;
       ctx.beginPath();
       ctx.arc(S.x[i], S.y[i], Math.max(5, S.r * 2.6), 0, Math.PI * 2);
       ctx.stroke();
     }
-    if (S.selected >= 0 && !S.anim) {
+    if (S.selected >= 0 && S.values[S.selected] != null && !S.anim) {
       // Name the selected hospital beside its dot, on a paper chip, kept inside the field.
       const i = S.selected;
       const name = hs[i].name.length > 34 ? `${hs[i].name.slice(0, 33)}…` : hs[i].name;
@@ -388,7 +392,7 @@ export function mountStory(field, data, { onSelect }) {
     let bd = Math.max(64, (S.r * 3) ** 2);
     for (let i = 0; i < N; i += 1) {
       const dx = S.x[i] - px;
-      if (dx > 12 || dx < -12) continue;
+      if (dx > 12 || dx < -12 || S.values[i] == null) continue;
       const dd = dx * dx + (S.y[i] - py) ** 2;
       if (dd < bd) { bd = dd; best = i; }
     }

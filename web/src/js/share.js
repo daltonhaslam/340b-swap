@@ -42,17 +42,18 @@ export async function saveImage(x, siteUrl) {
   ctx.fillStyle = P.ink2;
   ctx.fillText([x.city, stateName(x.st)].filter(Boolean).join(', '), M, y + 4);
   y += 92;
-  ctx.fillStyle = x.net < 0 ? P.loss : P.gain;
-  ctx.font = `800 150px ${disp}`;
-  ctx.fillText(pct(x.netPct), M - 6, y + 70);
+  const none = x.net == null;
+  ctx.fillStyle = none ? P.ink : x.net < 0 ? P.loss : P.gain;
+  ctx.font = `800 ${none ? 96 : 150}px ${disp}`;
+  ctx.fillText(none ? 'No estimate' : pct(x.netPct), M - 6, y + 70);
   ctx.font = `600 36px ${disp}`;
   ctx.fillStyle = P.ink;
-  ctx.fillText(`${money(x.net, { sign: true })} in 2027, CMS estimate`, M, y + 130);
+  ctx.fillText(none ? 'CMS gives no estimate for 2027' : `${money(x.net, { sign: true })} in 2027, CMS estimate`, M, y + 130);
   y += 190;
   ctx.font = `400 31px ${text}`;
   ctx.fillStyle = P.ink;
   y = wrapText(ctx, verdict(x), M, y, S - 2 * M, 44) + 10;
-  const rows = [
+  const rows = none ? [] : [
     ['340B drug cut (modeled)', x.cut],
     ['7.5% raise on everything else (modeled)', x.gain],
     ['Remedy offset (modeled)', x.off],
@@ -73,12 +74,14 @@ export async function saveImage(x, siteUrl) {
   // CMS's total, ruled off like the bottom line of a remittance.
   const totalY = y + rows.length * 64 + 8;
   ctx.fillStyle = P.ink;
-  ctx.fillRect(M - 16, totalY - 40, S - 2 * M + 32, 3);
-  ctx.font = `800 32px ${disp}`;
-  ctx.fillText('CMS’s estimate of the change', M, totalY + 6);
-  ctx.textAlign = 'right';
-  ctx.fillText(money(x.net, { sign: true }), S - M, totalY + 6);
-  ctx.textAlign = 'left';
+  if (!none) {
+    ctx.fillRect(M - 16, totalY - 40, S - 2 * M + 32, 3);
+    ctx.font = `800 32px ${disp}`;
+    ctx.fillText('CMS’s estimate of the change', M, totalY + 6);
+    ctx.textAlign = 'right';
+    ctx.fillText(money(x.net, { sign: true }), S - M, totalY + 6);
+    ctx.textAlign = 'left';
+  }
   ctx.fillStyle = P.ink2;
   ctx.font = `400 26px ${text}`;
   const statusEnd = wrapText(ctx, statusLine(x), M, totalY + 66, S - 2 * M, 36);
