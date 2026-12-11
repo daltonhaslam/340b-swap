@@ -179,3 +179,13 @@ details.more summary { cursor: pointer; font-family: var(--font-display); font-w
   body { background: #fff; }
 }
 .foot-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin-top: 0.8rem; }
+
+/* Per-state hospital tables (/state/): same table style, figures right-aligned, no length limit on the heading. */
+.state-page h1 { max-width: none; font-size: var(--t-h2); line-height: 1.1; margin-bottom: 0.8rem; }
+.state-page main { padding-top: 2rem; }
+.state-links { font-family: var(--font-display); font-size: var(--t-small); }
+.state-table caption { text-align: left; color: var(--ink-3); font-size: 0.8rem; padding-bottom: 0.4rem; }
+.state-table th { vertical-align: bottom; max-width: 14rem; }
+.state-table td.num { text-align: right; white-space: nowrap; }
+.state-table thead th:nth-child(n+4) { text-align: right; }
+.state-table td:nth-child(2) { min-width: 15rem; }

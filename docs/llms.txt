@@ -1,0 +1,21 @@
+# The 340B Swap
+
+> On Jan. 1, 2027, Medicare pays 32% less for drugs hospitals buy through the 340B program and spends the $4.65 billion it saves on a 7.5% raise for everything else. This site shows CMS’s estimate of the 2027 outpatient payment change for 3,502 hospitals (data CY 2027, as of Nov. 5, 2026) and a model of how each hospital’s change splits into the drug cut, the raise and the remedy offset.
+
+## Pages
+- [The 340B Swap](https://340b-swap.vercel.app/): the interactive page: search any hospital for its statement; open one directly with /#<CCN>.
+- [State index](https://340b-swap.vercel.app/state/): one page per state, each a table of every hospital in it.
+
+## Data
+- [All hospitals (CSV)](https://340b-swap.vercel.app/data/340b-swap-cy2027-hospitals.csv): every hospital: CMS’s 2026 and 2027 estimates and the modeled split.
+
+## Primary sources
+- [CY 2027 OPPS/ASC final rule with comment period (CMS-1850-FC)](https://public-inspection.federalregister.gov/2026-22739.pdf): public-inspection copy.
+- [CMS-1850-FC supporting files](https://www.cms.gov/medicare/payment/prospective-payment-systems/hospital-outpatient/regulations-notices/cms-1850-fc): the hospital impact file and Addendum R.
+- [HRSA 340B OPAIS](https://340bopais.hrsa.gov/Reports): covered-entity registrations.
+- [CMS HCRIS cost reports](https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports): hospital cost reports behind the drug-share model.
+
+## Use and limits
+- How to cite: The 340B Swap, Dalton Haslam, MD, MBA, https://340b-swap.vercel.app, data CY 2027
+- An independent, personal project. It does not represent the work or the view of the author’s employer, CMS, HRSA, or any hospital, drug maker or industry group. Not affiliated with or endorsed by CMS, HRSA or any hospital. Estimates, not a forecast of actual payments; not legal, financial or investment advice.
+- Source code and pipeline: https://github.com/daltonhaslam/340b-swap

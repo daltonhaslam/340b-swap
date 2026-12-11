@@ -23,3 +23,10 @@ export const RULE = {
   pi: 'https://public-inspection.federalregister.gov/2026-22739.pdf',
   page: 'https://www.cms.gov/medicare/payment/prospective-payment-systems/hospital-outpatient/regulations-notices/cms-1850-fc',
 };
+
+export const CSV_PATH = '/data/340b-swap-cy2027-hospitals.csv';
+export const HRSA = 'https://340bopais.hrsa.gov/Reports';
+export const HCRIS = 'https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports';
+export const AS_OF_ISO = '2026-11-05';
+export const LICENSE = 'https://github.com/daltonhaslam/340b-swap/blob/main/LICENSE';
+export const DATA_YEAR = 'CY 2027';

@@ -1,10 +1,11 @@
-// Build docs/index.html: one self-contained page (styles, data and script inlined; fonts self-hosted in docs/fonts/).
+// Build docs/index.html (+ docs/state/, robots.txt, sitemap.xml, llms.txt): one self-contained page (styles, data and script inlined; fonts self-hosted in docs/fonts/).
 // The page text is pre-rendered with the same render code, so it reads without JavaScript.
 // Updates vercel.json's CSP hash for the inline script.
 import { build, transform } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { dirname } from 'node:path';
 import { parseHTML } from 'linkedom';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -44,6 +45,8 @@ globalThis.Node = Node;
 const { decode } = await import('./src/js/data.js');
 const { renderPage } = await import('./src/js/page.js');
 const { SITE } = await import('./src/js/site.js');
+const { attr, jsonLd, homeLd, robotsTxt, sitemapXml, llmsTxt, stateUrl } = await import('./src/js/discovery.js');
+const { renderStatePages, stateList } = await import('./src/js/states.js');
 const data = decode(parsed);
 const prerendered = renderPage(data).outerHTML;
 
@@ -52,18 +55,40 @@ const TITLE = 'The 340B Swap: which hospitals gain and lose in 2027';
 const DESC = `On Jan. 1, 2027, Medicare cuts 340B drug payments $4.65 billion and raises everything else 7.5%. `
   + `Look up any of ${T.n.toLocaleString('en-US')} hospitals.`;
 if (DESC.length > 160) throw new Error(`description is ${DESC.length} characters`);
-const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 const html = read('src/shell.html')
   .replaceAll('%TITLE%', attr(TITLE))
   .replaceAll('%DESC%', attr(DESC))
   .replaceAll('%URL%', SITE.url)
+  .replace('%JSONLD%', () => jsonLd(homeLd(DESC, T.n)))
   .replace('%PRELOAD%', () => preload)
   .replace('%CSS%', () => css)
   .replace('%DATA%', () => raw.trim().replace(/</g, '\\u003c'))
   .replace('%JS%', () => js)
   .replace('%PRERENDER%', () => prerendered);
 writeFileSync(`${DOCS}index.html`, html);
+
+// Per-state pages, robots.txt, sitemap.xml and llms.txt: all generated from the same data, so nothing here is hand-kept.
+// State pages sit in subfolders, so the stylesheet's and preload's font paths are made absolute.
+const abs = (s) => s.replaceAll('url(fonts/', 'url(/fonts/').replaceAll('href="fonts/', 'href="/fonts/');
+// The stylesheet is written once, content-hashed, and linked (CSP style-src allows 'self'); not inlined into 52 pages.
+rmSync(`${DOCS}state`, { recursive: true, force: true });
+const stateCss = abs(css);
+const cssName = `site.${sha(stateCss)}.css`;
+mkdirSync(`${DOCS}state`, { recursive: true });
+writeFileSync(`${DOCS}state/${cssName}`, stateCss);
+// Same va-init.js the home bundle imports (query/hash stripping), as a same-origin file so state pages carry no inline script.
+const vaJs = (await build({ entryPoints: [here('src/js/va-init.js')], bundle: true, format: 'iife', minify: true, write: false, target: 'es2020' })).outputFiles[0].text;
+const vaName = `va-init.${sha(vaJs)}.js`;
+writeFileSync(`${DOCS}state/${vaName}`, vaJs);
+const statePages = renderStatePages(data, { shell: read('src/state-shell.html'), css: `/state/${cssName}`, preload: abs(preload), vaInit: `/state/${vaName}` });
+for (const p of statePages) {
+  mkdirSync(dirname(`${DOCS}${p.path}`), { recursive: true });
+  writeFileSync(`${DOCS}${p.path}`, p.html);
+}
+writeFileSync(`${DOCS}robots.txt`, robotsTxt());
+writeFileSync(`${DOCS}sitemap.xml`, sitemapXml([`${SITE.url}/`, `${SITE.url}/state/`, ...stateList(data).map((s) => stateUrl(s.st))]));
+writeFileSync(`${DOCS}llms.txt`, llmsTxt(data));
 
 // CSP: the one inline script, by hash (plus 'self' for Vercel's same-origin analytics script).
 const hash = createHash('sha256').update(js).digest('base64');

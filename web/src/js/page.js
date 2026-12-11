@@ -2,11 +2,29 @@
 // where main.js mounts the interactive pieces into the slots.
 import { h } from './dom.js';
 import { money, count, pct, stateName } from './format.js';
-import { SITE, AS_OF, DISCLAIMER, RULE, FEEDBACK } from './site.js';
+import { SITE, AS_OF, DISCLAIMER, RULE, FEEDBACK, CSV_PATH, HRSA, HCRIS } from './site.js';
 import { ledger, groupBars, raiseBar, stateTable } from './charts.js';
 
 const pi = (p) => h('span', { class: 'cite' }, `(final rule, p. ${p})`);
 const a = (href, text) => h('a', { href }, text);
+
+// The frame shared by the home page and the per-state pages. `home` is where the name links: the page's own top, or the home page.
+export function renderTopbar({ home = '#top', search = true } = {}) {
+  return h('header', { class: 'topbar' },
+    h('a', { class: 'brand', href: home }, SITE.name),
+    search ? h('search', { id: 'find-slot', class: 'find' }) : null,
+    h('p', { class: 'byline' }, 'Built by ', a(SITE.linkedin, SITE.byline)));
+}
+
+export function renderFooter() {
+  return h('footer', { class: 'foot' },
+    h('div', { class: 'col' },
+      h('p', null, DISCLAIMER),
+      h('p', null, 'Built with Claude Code. Every figure is public federal data or a labeled estimate from it.'),
+      h('p', null, 'Also by the same author: ', a(SITE.sister.url, SITE.sister.name), ', on how Medicare pays and penalizes hospitals.'),
+      h('p', { class: 'foot-links' }, a(SITE.repo, 'Code and data on GitHub'), a(FEEDBACK, 'Send feedback or a correction'),
+        a(CSV_PATH, 'Download every hospital (CSV)'))));
+}
 
 export function renderPage(data) {
   const T = data.totals;
@@ -21,10 +39,7 @@ export function renderPage(data) {
   const states = T.states;
   const nameList = (xs) => xs.map((s) => stateName(s.st)).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
-  const topbar = h('header', { class: 'topbar' },
-    h('a', { class: 'brand', href: '#top' }, SITE.name),
-    h('search', { id: 'find-slot', class: 'find' }),
-    h('p', { class: 'byline' }, 'Built by ', a(SITE.linkedin, SITE.byline)));
+  const topbar = renderTopbar();
 
   const step = (mode, id, ...kids) => h('div', { class: 'step', 'data-mode': mode, id }, h('div', { class: 'step-in' }, ...kids));
   const story = h('section', { class: 'story', id: 'top', 'aria-label': 'The swap, hospital by hospital' },
@@ -181,7 +196,7 @@ export function renderPage(data) {
         h('li', null, 'Cost reports are a year or two old, and 340B participation is HRSA’s list on Nov. 5, 2026.'),
         h('li', null, 'Off-campus departments paid under the physician fee schedule also take the 340B cut, without a raise; CMS puts that at '
           + '$640 million and it isn’t in the hospital file (p. 668).')),
-      h('p', null, h('a', { href: 'data/340b-swap-cy2027-hospitals.csv', download: '' }, `Download all ${count(T.n)} hospitals (CSV)`),
+      h('p', null, h('a', { href: CSV_PATH, download: '' }, `Download all ${count(T.n)} hospitals (CSV)`),
         '. The code, the pinned list of source files and the model are on ', a(SITE.repo, 'GitHub'),
         '. Spot something wrong? ', a(FEEDBACK, 'Tell me'), '.'),
       h('h3', null, 'Sources'),
@@ -190,16 +205,10 @@ export function renderPage(data) {
         h('li', null, a(RULE.page, 'CMS-1850-FC supporting files'), ': the hospital impact file and Addendum R.'),
         h('li', null, a('https://www.cms.gov/medicare/payment/prospective-payment-systems/hospital-outpatient/regulations-notices/cms-1850-p', 'CMS-1850-P'), ': the proposed rule’s hospital impact file.'),
         h('li', null, a('https://www.cms.gov/medicare/payment/prospective-payment-systems/hospital-outpatient/regulations-notices/cms-1793-f', 'CMS-1793-F'), ' (2023 340B remedy), Addenda AAA and BBB.'),
-        h('li', null, a('https://340bopais.hrsa.gov/Reports', 'HRSA 340B OPAIS'), ' covered-entity export, Nov. 5, 2026.'),
-        h('li', null, a('https://www.cms.gov/data-research/statistics-trends-and-reports/cost-reports', 'CMS HCRIS'), ' hospital cost reports, FY 2023–2025.'))));
+        h('li', null, a(HRSA, 'HRSA 340B OPAIS'), ' covered-entity export, Nov. 5, 2026.'),
+        h('li', null, a(HCRIS, 'CMS HCRIS'), ' hospital cost reports, FY 2023–2025.'))));
 
-  const footer = h('footer', { class: 'foot' },
-    h('div', { class: 'col' },
-      h('p', null, DISCLAIMER),
-      h('p', null, 'Built with Claude Code. Every figure is public federal data or a labeled estimate from it.'),
-      h('p', null, 'Also by the same author: ', a(SITE.sister.url, SITE.sister.name), ', on how Medicare pays and penalizes hospitals.'),
-      h('p', { class: 'foot-links' }, a(SITE.repo, 'Code and data on GitHub'), a(FEEDBACK, 'Send feedback or a correction'),
-        a('data/340b-swap-cy2027-hospitals.csv', 'Download every hospital (CSV)'))));
+  const footer = renderFooter();
 
   return h('div', { class: 'page' }, topbar, h('main', { id: 'main' }, story, h('div', { class: 'after' }, how, who, changed, sides, methods)), drawer, footer);
 }
