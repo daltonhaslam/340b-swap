@@ -30,6 +30,9 @@ export function renderPage(data) {
   const T = data.totals;
   const C = data.meta.constants;
   const ch = data.meta.checks;
+  const F = data.meta.fit;
+  const capPct = Math.round(100 * C.cap);
+  const nGroups = Object.keys(data.meta.table112).length;
   const G = T.groups;
   const p340 = G.in340;
   const backTo340 = Math.round(100 * p340.raiseShare);
@@ -61,7 +64,7 @@ export function renderPage(data) {
         h('h2', null, 'Nearly every loss is in one row'),
         h('p', null, `Sort the same dots by kind of hospital. The top row is the ${count(r340.n)} hospitals that were in 340B during 2025, `
           + `the year of claims CMS modeled. ${count(r340.losers)} of them get less, and as a group their payments change ${pct(r340.pct)}.`),
-        h('p', null, `For-profit hospitals can’t join 340B. They take no drug cut, keep the whole raise and land together near ${pct(rProp.pct, { digits: 0 })}. `
+        h('p', null, `For-profit hospitals can’t join 340B. The ${count(rProp.n)} here take no drug cut, keep the whole raise and land together near ${pct(rProp.pct, { digits: 0 })}. `
           + (rSch.losers === 0 ? `Rural sole community hospitals are exempt from the cut, so all ${count(rSch.n)} gain.`
             : `Rural sole community hospitals are exempt from the cut; ${count(rSch.n - rSch.losers)} of ${count(rSch.n)} gain.`))),
       step('scatter', 'step-3',
@@ -103,15 +106,16 @@ export function renderPage(data) {
         + 'Vaccines and new drugs still on pass-through status are exempt too. Every hospital gets the raise.'),
       h('p', null, 'A second, smaller cut rides along. From 2018 to 2022 Medicare paid 340B drugs at ASP minus 22.5%, raised everything else to '
         + 'match, and lost in the Supreme Court (', h('i', null, 'American Hospital Association v. Becerra'), ', 2022). It repaid the 340B '
-        + 'hospitals about $9 billion, then started taking back the $7.8 billion CMS says everything else had been overpaid ', pi('523'), '. '
+        + 'hospitals about $9 billion (CMS’s 2023 remedy file, Addendum AAA), then started taking back the $7.8 billion CMS says '
+        + 'everything else had been overpaid ', pi('523'), '. '
         + 'That “remedy offset” was 0.5% a year. In 2027 it becomes 2 points off the payment update, until the money is recovered, '
         + 'which CMS expects in 2031 ', pi('552'), '. It applies to almost every hospital that billed Medicare before 2018, 340B or not.')));
 
   const who = h('section', { class: 'sec', id: 'who', 'aria-labelledby': 'who-h' },
     h('div', { class: 'col' },
       h('h2', { id: 'who-h' }, 'CMS’s own numbers, by group'),
-      h('p', null, 'CMS’s own estimate, by hospital group, before any modeling here. For-profit hospitals can’t join 340B, so they take '
-        + 'no drug cut and keep the whole raise. Large teaching hospitals and those with the most low-income patients lose the most.')),
+      h('p', null, 'CMS’s own estimate, by hospital group, before any modeling here. For-profit hospitals can’t join 340B, so as a group they take '
+        + 'almost no drug cut and keep nearly all the raise. Large teaching hospitals and those with the most low-income patients lose the most.')),
     h('div', { class: 'wide' }, groupBars(data)),
     h('div', { class: 'col' },
       h('p', null, `The money doesn’t travel as far as it looks. By this model, ${backTo340}% of the raise goes to 340B hospitals themselves, `
@@ -167,22 +171,41 @@ export function renderPage(data) {
         + 'simulated from 2025 claims, Medicare and patient copays together. CMS doesn’t publish how much of each hospital’s total is 340B drugs. '
         + 'So the split is modeled here, and the last line, everything else, is whatever is left of CMS’s total. The parts always add up to CMS’s number.'),
       h('ul', null,
-        h('li', null, h('strong', null, 'Drug share. '), 'From each hospital’s latest cost report (HCRIS, worksheet D part V): Medicare outpatient drug '
-          + `charges as a share of all its Medicare outpatient charges, converted to a payment share with one national factor (${data.meta.fit.rho}), `
-          + 'the value that brings the model closest to CMS’s published 340B results for all 50 hospital groups in Table 112.'),
-        h('li', null, h('strong', null, '340B drug share. '), 'Two estimates, blended 3 to 1. The first works back from CMS’s total: what 340B share leaves '
-          + 'CMS’s number once the raise, the offset and the rule’s typical other changes are counted. The second is the hospital’s own 340B history: what '
-          + 'Medicare withheld from it in 2021 under the old cut, from CMS’s 2023 remedy file, grown to today’s volume. All of it is scaled so the national '
-          + 'cut equals CMS’s $4.65 billion. Only hospitals in 340B during 2025 get a drug cut.'),
+        h('li', null, h('strong', null, 'Drug share. '), 'From each hospital’s latest cost report (HCRIS, worksheet D part V): its Medicare outpatient drug '
+          + 'charges as a share, c, of all its Medicare outpatient charges. A drug charge dollar and any other charge dollar don’t pay the same, so c '
+          + `becomes a payment share through one national factor, ρ = ${F.rho}, applied to the odds: ρc ÷ (ρc + 1 − c). ρ is the value that brings `
+          + `the model closest to CMS’s published 340B results for the ${nGroups} hospital groups in Table 112. Hospitals with no cost report get the median share.`),
+        h('li', null, h('strong', null, '340B drug share. '), 'Two estimates. The first works back from CMS’s total: what 340B share leaves CMS’s number '
+          + 'once the raise, the offset and the rule’s typical other changes are counted. “Typical” is the median of what is left of CMS’s number at '
+          + `hospitals with no 340B drugs and over $1 million in payments: ${pct(100 * F.everything_else, { sign: false })} of 2026 payments. The second is the hospital’s own `
+          + '340B history: what Medicare withheld from it in 2021 under the old cut, from CMS’s 2023 remedy file, grown to today’s volume. Each is held '
+          + `between 0 and ${capPct}% of the hospital’s payments, the two are blended 3 to 1, and the blend is scaled (by ${F.kappa.toFixed(2)}) so `
+          + 'the national cut equals CMS’s $4.65 billion. A statement’s range runs between the two scaled estimates. Only hospitals in 340B during 2025 get a drug cut.'),
+        h('li', null, h('strong', null, 'Two guards. '), 'A hospital’s drugs are never less than its 340B drugs: where the 340B share comes out above '
+          + `the cost-report drug share, the drug share is raised to match, which shrinks that hospital’s raise. That happens at ${count(ch.floor_hospitals)} `
+          + `hospitals and takes ${money(ch.floor_raise_removed)} off the national raise; without it, the raise check below would read `
+          + `${Math.round((100 * (ch.nondrug_raise_total + ch.floor_raise_removed)) / C.targetCut)}% of the cut. And no share goes above ${capPct}% of `
+          + `payments, since some non-drug services always remain. One of the two estimates hits that cap at ${count(ch.cap_hospitals)} hospitals, `
+          + `almost always the history one, so their statements show a range topping out near ${Math.round(100 * F.kappa * C.cap)}%. At `
+          + `${count(ch.implied_zero)} of the ${count(ch.candidates)} hospitals in 340B, the first estimate is 0 (CMS’s number leaves no room for a cut), `
+          + 'so any cut there comes from history alone, at a quarter weight.'),
         h('li', null, h('strong', null, 'Offset. '), 'CMS’s Addendum R lists who pays it. Its size is the ratio of the two 2027 conversion factors, '
-          + `$${C.cf2027Offset.toFixed(3)} to $${C.cf2027.toFixed(3)}, applied the way CMS’s estimate applies it: to the hospital’s whole 2027 payment `
-          + '(Table 112 shows −2.0% for every group, p. 1216). In actual claims the offset applies only to non-drug services (Addendum A), so for '
+          + `$${C.cf2027Offset.toFixed(3)} to $${C.cf2027.toFixed(3)}, applied the way CMS’s estimate applies it: to the hospital’s whole 2027 payment. `
+          + 'CMS says the offset “reduces overall provider payment by 2.0 percent” for the hospitals that pay it ', pi('1216'), '. Table 112’s '
+          + 'column 8, the offset by group, ranges from 0.0 to −2.0% and is −2.0% for the most drug-heavy groups (pp. 1223–26). '
+          + 'In actual claims the offset applies only to non-drug services (Addendum A), so for '
           + 'drug-heavy hospitals the real offset is somewhat smaller than CMS’s estimate implies.'),
         h('li', null, h('strong', null, 'Who counts as 340B. '), 'A hospital with an HRSA 340B registration in force at any time in 2025, the year of '
-          + 'claims CMS simulated. Hospitals that joined in 2026 have no cut in CMS’s numbers, though they will in 2027; their statements say so.')),
+          + 'claims CMS simulated. Hospitals that joined in 2026 have no cut in CMS’s numbers, though they will in 2027; their statements say so.'),
+        h('li', null, h('strong', null, 'For-profit. '), `CMS’s file codes ${count(ch.forprofit_cms_coded)} hospitals for-profit, Table 112’s count. `
+          + `This site’s for-profit group is the ${count(rProp.n)} of them that are neither rural sole community hospitals (${count(ch.forprofit_exempt)}) `
+          + `nor on HRSA’s 340B list (${count(ch.forprofit_hrsa)}, likely after a change of ownership). ${count(ch.forprofit_with_cut)} of those `
+          + `${count(ch.forprofit_hrsa)} carry a modeled drug cut.`),
+        h('li', null, h('strong', null, 'Percents. '), 'Payments are kept to the cent, as CMS’s file has them, so a hospital paid a few hundred dollars '
+          + 'a year shows CMS’s exact percent.')),
       h('h3', null, 'How it was checked'),
       h('ul', null,
-        h('li', null, `CMS publishes the 340B effect for ${Object.keys(data.meta.table112).length} hospital groups (Table 112, column 4). Added up the same way, `
+        h('li', null, `CMS publishes the 340B effect for ${nGroups} hospital groups (Table 112, column 4). Added up the same way, `
           + `the model matches them within ${ch.table112_rms_points.toFixed(2)} percentage points on average.`),
         h('li', null, `The modeled raise totals ${money(ch.nondrug_raise_total)}, ${Math.round(ch.nondrug_raise_vs_cut_pct)}% of the $4.65 billion cut, `
           + 'without being fitted to it. Budget neutrality says they should match.'),
@@ -193,9 +216,12 @@ export function renderPage(data) {
       h('ul', null,
         h('li', null, 'A single hospital’s split can be off, most of all for hospitals whose two estimates disagree; its statement shows the range. '
           + 'The total is CMS’s and isn’t a forecast of what the hospital will actually be paid.'),
-        h('li', null, 'Cost reports are a year or two old, and 340B participation is HRSA’s list on Nov. 5, 2026.'),
+        h('li', null, 'Cost reports are a year or two old, and 340B participation is HRSA’s list on Nov. 5, 2026. Some cost reports look '
+          + `incomplete: ${count(ch.low_drug_share)} hospitals paid over $5 million report drug charges under 2% of their outpatient charges, `
+          + 'which understates their drug share and overstates their raise.'),
         h('li', null, 'Off-campus departments paid under the physician fee schedule also take the 340B cut, without a raise; CMS puts that at '
-          + '$640 million and it isn’t in the hospital file (p. 668).')),
+          + '$800 million, counting patients’ copays as the $4.65 billion does ($640 million from Medicare and $160 million in copays, pp. 668, 688), '
+          + 'and it isn’t in the hospital file.')),
       h('p', null, h('a', { href: CSV_PATH, download: '' }, `Download all ${count(T.n)} hospitals (CSV)`),
         '. The code, the pinned list of source files and the model are on ', a(SITE.repo, 'GitHub'),
         '. Spot something wrong? ', a(FEEDBACK, 'Tell me'), '.'),

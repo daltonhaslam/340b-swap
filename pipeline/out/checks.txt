@@ -17,6 +17,10 @@ Everything-else residual deciles, %% of 2026 payments:
 Status: {'340b': 1021, 'new': 35, 'left': 109, 'history': 235, 'exempt': 410, 'proprietary': 1035, 'none': 657}
 No cost report (median drug share used): 46
 Break-even 340B drug share (all drugs 340B): 19.0%
+Floor (total drugs >= 340B drugs) binds for 457 hospitals, removing $238M of raise; cap (95%) binds on an estimate for 39
+Implied 340B share of 0: 170 of 1130 candidates
+Cost report drug charges under 2% at hospitals paid over $5M: 208
+For-profit (CMS ownership code): 1106 (Table 112: 1106); 50 rural SCH, 21 on HRSA's 340B list, 10 with a modeled cut
 
 Table 112 column 4, model vs CMS:
   ALL        n=3502  model  -0.11  CMS  -0.1

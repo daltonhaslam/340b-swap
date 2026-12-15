@@ -14,9 +14,10 @@ TARGET_CUT = 4.65e9        # CMS: 340B drug payments fall about $4.65 billion, c
 CF_2026 = 91.415           # CY 2026 conversion factor (PI p. 1220)
 CF_2027 = 99.970           # CY 2027 conversion factor (PI p. 110)
 CF_2027_OFFSET = 98.011    # ... for providers subject to the 340B remedy offset (PI p. 110)
-# The offset factor, $98.011 / $99.970. CMS's impact estimate applies it to a hospital's whole 2027 payment: Table 112
-# column 8 shows -2.0 for every group, drug-heavy ones included, and CMS says the offset "reduces overall provider payment
-# by 2.0 percent" (PI p. 1216). So the offset line is the hospital's 2027 payment over the factor, less the payment.
+# The offset factor, $98.011 / $99.970. CMS's impact estimate applies it to a hospital's whole 2027 payment: CMS says the
+# offset "reduces overall provider payment by 2.0 percent" (PI p. 1216), and Table 112 column 8 (PI pp. 1223-26) shows -2.0
+# for the most drug-heavy groups (column 8 varies by group, 0.0 to -2.0). So the offset line is the hospital's 2027
+# payment over the factor, less the payment. In claims it falls on non-drug services only (PI pp. 552, 1209).
 OFFSET_FACTOR = CF_2027_OFFSET / CF_2027
 OFFSET = 1 / OFFSET_FACTOR - 1   # share of the hospital's (offset-reduced) 2027 payment that the offset took: 1.999%
 TARGET_OFFSET = 1.6e9      # CMS: the offset reduces OPPS spending about $1.6 billion in CY 2027 (PI pp. 1208-1209)
