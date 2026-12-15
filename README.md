@@ -33,8 +33,8 @@ left of CMS's number.
   is held between 0 and 95% of payments; the blend is scaled so the national cut equals CMS's $4.65 billion. Only hospitals
   with an HRSA 340B registration in force during 2025 (the year of claims CMS simulated) get a cut; rural sole community
   hospitals are exempt.
-- **Guards:** total drug share is raised to at least the 340B share (binds for 457 hospitals, $238 million of raise), and
-  no share exceeds 95% of payments.
+- **Guards:** total drug share is raised to at least the 340B share, and no share exceeds 95% of payments (how often each
+  binds: `pipeline/out/checks.txt`).
 - **Remedy offset:** CMS's Addendum R lists who pays it; its size is the ratio of the two 2027 conversion factors, applied
   the way CMS's estimate applies it (to the whole payment; CMS: "reduces overall provider payment by 2.0 percent", p. 1216).
 - **Precision:** payments are published to the cent, as CMS's impact file has them.

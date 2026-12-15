@@ -68,6 +68,7 @@
   "flipped_to_loss": 29,
   "floor_hospitals": 457,
   "floor_raise_removed": 237802206.2587011,
+  "raise_vs_cut_pct_no_floor": 103.20844018811873,
   "cap_hospitals": 39,
   "low_drug_share": 208,
   "implied_zero": 170,

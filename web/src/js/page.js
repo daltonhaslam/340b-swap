@@ -184,7 +184,7 @@ export function renderPage(data) {
         h('li', null, h('strong', null, 'Two guards. '), 'A hospital’s drugs are never less than its 340B drugs: where the 340B share comes out above '
           + `the cost-report drug share, the drug share is raised to match, which shrinks that hospital’s raise. That happens at ${count(ch.floor_hospitals)} `
           + `hospitals and takes ${money(ch.floor_raise_removed)} off the national raise; without it, the raise check below would read `
-          + `${Math.round((100 * (ch.nondrug_raise_total + ch.floor_raise_removed)) / C.targetCut)}% of the cut. And no share goes above ${capPct}% of `
+          + `${Math.round(ch.raise_vs_cut_pct_no_floor)}% of the cut, not ${Math.round(ch.nondrug_raise_vs_cut_pct)}%. And no share goes above ${capPct}% of `
           + `payments, since some non-drug services always remain. One of the two estimates hits that cap at ${count(ch.cap_hospitals)} hospitals, `
           + `almost always the history one, so their statements show a range topping out near ${Math.round(100 * F.kappa * C.cap)}%. At `
           + `${count(ch.implied_zero)} of the ${count(ch.candidates)} hospitals in 340B, the first estimate is 0 (CMS’s number leaves no room for a cut), `
@@ -217,7 +217,8 @@ export function renderPage(data) {
         h('li', null, 'A single hospital’s split can be off, most of all for hospitals whose two estimates disagree; its statement shows the range. '
           + 'The total is CMS’s and isn’t a forecast of what the hospital will actually be paid.'),
         h('li', null, 'Cost reports are a year or two old, and 340B participation is HRSA’s list on Nov. 5, 2026. Some cost reports look '
-          + `incomplete: ${count(ch.low_drug_share)} hospitals paid over $5 million report drug charges under 2% of their outpatient charges, `
+          + `incomplete: ${count(ch.low_drug_share)} hospitals paid over ${money(C.lowDrugPay, { digits: 0 })} report drug charges under `
+          + `${Math.round(100 * C.lowDrugShare)}% of their outpatient charges, `
           + 'which understates their drug share and overstates their raise.'),
         h('li', null, 'Off-campus departments paid under the physician fee schedule also take the 340B cut, without a raise; CMS puts that at '
           + '$800 million, counting patients’ copays as the $4.65 billion does ($640 million from Medicare and $160 million in copays, pp. 668, 688), '

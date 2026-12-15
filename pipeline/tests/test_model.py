@@ -1,3 +1,4 @@
+import csv
 import json
 import sys
 import unittest
@@ -104,8 +105,7 @@ class Outputs(unittest.TestCase):
 
     def test_percents_match_cms_unrounded(self):
         """Payments are published to the cent, as CMS's file has them, so a tiny hospital's percent is CMS's."""
-        import csv
-        with open(HERE.parent / 'pipeline' / 'derived' / 'impacts_final.csv', newline='', encoding='utf-8') as f:
+        with open(HERE / 'derived' / 'impacts_final.csv', newline='', encoding='utf-8') as f:
             cms = {r['ccn']: (float(r['pay_2026']), float(r['pay_2027'])) for r in csv.DictReader(f)}
         c = self.d['cols']
         im, i_n, ic = c.index('m'), c.index('n'), c.index('ccn')

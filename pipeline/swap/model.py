@@ -94,7 +94,8 @@ def fit(hospitals, rho, weight):
     out = []
     for h in hospitals:
         b = clamp(kappa * h['_blend']) if h['candidate'] else 0.0
-        s = min(max(h['_s'], b), CAP)  # total drugs at least the 340B drugs; some non-drug services always remain
+        s0 = min(h['_s'], CAP)
+        s = max(s0, b)  # total drugs at least the 340B drugs (b is already at most CAP); some non-drug services remain
         nd = h['m'] * (1 - s)
         cut = -CUT * b * h['m']
         gain = GAIN * nd
@@ -104,8 +105,11 @@ def fit(hospitals, rho, weight):
             lo_hi = [clamp(kappa * h['_imp'])] + ([clamp(kappa * h['_hist'])] if h['_hist'] is not None else [])
         else:
             lo_hi = [0.0]
+        capped = h['candidate'] and (h['_imp'] >= CAP or (h['_hist'] is not None and h['_hist'] >= CAP))
         out.append(dict(h, s=s, b=b, nd=nd, cut=cut, gain=gain, off=off, other=net - cut - gain - off, net=net,
-                        b_lo=min(lo_hi), b_hi=max(lo_hi)))
+                        b_lo=min(lo_hi), b_hi=max(lo_hi),
+                        # Where the guards bound, for the Methods counts: the floor's lost raise, and a capped estimate.
+                        floor_raise_removed=GAIN * h['m'] * (s - s0), capped=capped))
     return out, dict(rho=rho, weight=weight, everything_else=everything_else, growth=growth, kappa=kappa)
 
 
