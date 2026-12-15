@@ -177,7 +177,7 @@ export function renderPage(data) {
           + `the model closest to CMS’s published 340B results for the ${nGroups} hospital groups in Table 112. Hospitals with no cost report get the median share.`),
         h('li', null, h('strong', null, '340B drug share. '), 'Two estimates. The first works back from CMS’s total: what 340B share leaves CMS’s number '
           + 'once the raise, the offset and the rule’s typical other changes are counted. “Typical” is the median of what is left of CMS’s number at '
-          + `hospitals with no 340B drugs and over $1 million in payments: ${pct(100 * F.everything_else, { sign: false })} of 2026 payments. The second is the hospital’s own `
+          + `hospitals with no 340B drug cut and over $1 million in payments: ${pct(100 * F.everything_else, { sign: false })} of 2026 payments. The second is the hospital’s own `
           + '340B history: what Medicare withheld from it in 2021 under the old cut, from CMS’s 2023 remedy file, grown to today’s volume. Each is held '
           + `between 0 and ${capPct}% of the hospital’s payments, the two are blended 3 to 1, and the blend is scaled (by ${F.kappa.toFixed(2)}) so `
           + 'the national cut equals CMS’s $4.65 billion. A statement’s range runs between the two scaled estimates. Only hospitals in 340B during 2025 get a drug cut.'),
@@ -185,8 +185,9 @@ export function renderPage(data) {
           + `the cost-report drug share, the drug share is raised to match, which shrinks that hospital’s raise. That happens at ${count(ch.floor_hospitals)} `
           + `hospitals and takes ${money(ch.floor_raise_removed)} off the national raise; without it, the raise check below would read `
           + `${Math.round(ch.raise_vs_cut_pct_no_floor)}% of the cut, not ${Math.round(ch.nondrug_raise_vs_cut_pct)}%. And no share goes above ${capPct}% of `
-          + `payments, since some non-drug services always remain. One of the two estimates hits that cap at ${count(ch.cap_hospitals)} hospitals, `
-          + `almost always the history one, so their statements show a range topping out near ${Math.round(100 * F.kappa * C.cap)}%. At `
+          + `payments, since some non-drug services always remain. One of the two estimates hits that cap at ${count(ch.cap_hospitals)} hospitals `
+          + `(the history one at ${count(ch.cap_on_history)}), so their statements show a range topping out near `
+          + `${Math.round(100 * Math.min(F.kappa, 1) * C.cap)}%. At `
           + `${count(ch.implied_zero)} of the ${count(ch.candidates)} hospitals in 340B, the first estimate is 0 (CMS’s number leaves no room for a cut), `
           + 'so any cut there comes from history alone, at a quarter weight.'),
         h('li', null, h('strong', null, 'Offset. '), 'CMS’s Addendum R lists who pays it. Its size is the ratio of the two 2027 conversion factors, '
@@ -197,9 +198,10 @@ export function renderPage(data) {
           + 'drug-heavy hospitals the real offset is somewhat smaller than CMS’s estimate implies.'),
         h('li', null, h('strong', null, 'Who counts as 340B. '), 'A hospital with an HRSA 340B registration in force at any time in 2025, the year of '
           + 'claims CMS simulated. Hospitals that joined in 2026 have no cut in CMS’s numbers, though they will in 2027; their statements say so.'),
-        h('li', null, h('strong', null, 'For-profit. '), `CMS’s file codes ${count(ch.forprofit_cms_coded)} hospitals for-profit, Table 112’s count. `
+        h('li', null, h('strong', null, 'For-profit. '), `CMS’s file codes ${count(ch.forprofit_cms_coded)} hospitals for-profit`
+          + (ch.forprofit_cms_coded === ch.forprofit_table112 ? ', Table 112’s count. ' : ` (Table 112: ${count(ch.forprofit_table112)}). `)
           + `This site’s for-profit group is the ${count(rProp.n)} of them that are neither rural sole community hospitals (${count(ch.forprofit_exempt)}) `
-          + `nor on HRSA’s 340B list (${count(ch.forprofit_hrsa)}, likely after a change of ownership). ${count(ch.forprofit_with_cut)} of those `
+          + `nor registered with HRSA’s 340B program in 2025 or now (${count(ch.forprofit_hrsa)}, likely after a change of ownership). ${count(ch.forprofit_with_cut)} of those `
           + `${count(ch.forprofit_hrsa)} carry a modeled drug cut.`),
         h('li', null, h('strong', null, 'Percents. '), 'Payments are kept to the cent, as CMS’s file has them, so a hospital paid a few hundred dollars '
           + 'a year shows CMS’s exact percent.')),

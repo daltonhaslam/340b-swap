@@ -101,7 +101,7 @@ class Outputs(unittest.TestCase):
         ix = {k: c.index(k) for k in ('m', 'n', 'cut', 'gain', 'off', 'other')}
         for r in self.d['rows']:
             parts = r[ix['cut']] + r[ix['gain']] + r[ix['off']] + r[ix['other']]
-            self.assertLessEqual(abs(parts - (r[ix['n']] - r[ix['m']])), 0.03)  # rounding of four parts to the cent
+            self.assertLessEqual(abs(parts - (r[ix['n']] - r[ix['m']])), 0.035)  # four parts, m and n, each rounded to the cent
 
     def test_percents_match_cms_unrounded(self):
         """Payments are published to the cent, as CMS's file has them, so a tiny hospital's percent is CMS's."""

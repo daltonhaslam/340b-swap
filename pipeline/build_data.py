@@ -206,6 +206,7 @@ def main():
         'floor_raise_removed': floor_removed,
         'raise_vs_cut_pct_no_floor': pct(gain + floor_removed, -cut),
         'cap_hospitals': sum(1 for r in res if r['capped']),
+        'cap_on_history': sum(1 for r in res if r['capped'] and r['_hist'] is not None and r['_hist'] >= model.CAP),
         # Cost reports that look incomplete: a sizable hospital reporting almost no drug charges.
         'low_drug_share': sum(1 for r in res
                               if r['has_cost_report'] and r['m'] > LOW_DRUG_PAY and r['charge_share'] < LOW_DRUG_SHARE),
@@ -215,7 +216,8 @@ def main():
         # lists a DSH registration for them, likely after an ownership change), so they are 340B hospitals here.
         'forprofit_cms_coded': len(fp),
         'forprofit_exempt': sum(1 for r in fp if status(r) == 'exempt'),
-        'forprofit_hrsa': sum(1 for r in fp if status(r) in ('340b', 'left', 'new')),
+        'forprofit_hrsa': sum(1 for r in fp if status(r) in ('340b', 'left', 'new')),  # registered in 2025 or now
+        'forprofit_table112': TABLE['PROP'][0],
         'forprofit_with_cut': sum(1 for r in fp if r['cut'] < 0),
     }
     (HERE / 'out').mkdir(exist_ok=True)
@@ -292,7 +294,7 @@ COLUMNS = [
 # The checks the page quotes.
 PAGE_CHECKS = ('hospitals', 'table112_rms_points', 'nondrug_raise_total', 'nondrug_raise_vs_cut_pct', 'offset_total',
                'offset_hospitals', 'flipped_to_gain', 'flipped_to_loss', 'floor_hospitals', 'floor_raise_removed',
-               'raise_vs_cut_pct_no_floor', 'cap_hospitals', 'low_drug_share', 'implied_zero', 'candidates', 'forprofit_cms_coded', 'forprofit_exempt', 'forprofit_hrsa',
+               'raise_vs_cut_pct_no_floor', 'cap_hospitals', 'cap_on_history', 'low_drug_share', 'implied_zero', 'candidates', 'forprofit_cms_coded', 'forprofit_table112', 'forprofit_exempt', 'forprofit_hrsa',
                'forprofit_with_cut')
 
 
@@ -319,7 +321,7 @@ def write_site(res, scal, checks):
         w = csv.writer(f, lineterminator='\n')
         w.writerow([h for h, _ in csv_cols] + ['cms_net_change'])
         for r in res:
-            w.writerow([get(r) for _, get in csv_cols] + [cents(r['n'] - r['m'])])
+            w.writerow([get(r) for _, get in csv_cols] + [cents(cents(r['n']) - cents(r['m']))])
 
 if __name__ == '__main__':
     main()
