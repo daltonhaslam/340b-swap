@@ -1,3 +1,4 @@
+import csv
 import json
 import sys
 import unittest
@@ -100,7 +101,18 @@ class Outputs(unittest.TestCase):
         ix = {k: c.index(k) for k in ('m', 'n', 'cut', 'gain', 'off', 'other')}
         for r in self.d['rows']:
             parts = r[ix['cut']] + r[ix['gain']] + r[ix['off']] + r[ix['other']]
-            self.assertLessEqual(abs(parts - (r[ix['n']] - r[ix['m']])), 3)  # rounding of four whole-dollar parts
+            self.assertLessEqual(abs(parts - (r[ix['n']] - r[ix['m']])), 0.035)  # four parts, m and n, each rounded to the cent
+
+    def test_percents_match_cms_unrounded(self):
+        """Payments are published to the cent, as CMS's file has them, so a tiny hospital's percent is CMS's."""
+        with open(HERE / 'derived' / 'impacts_final.csv', newline='', encoding='utf-8') as f:
+            cms = {r['ccn']: (float(r['pay_2026']), float(r['pay_2027'])) for r in csv.DictReader(f)}
+        c = self.d['cols']
+        im, i_n, ic = c.index('m'), c.index('n'), c.index('ccn')
+        for r in self.d['rows']:
+            m, n = cms[r[ic]]
+            if m > 0:
+                self.assertAlmostEqual(100 * (r[i_n] - r[im]) / r[im], 100 * (n - m) / m, delta=0.01, msg=r[ic])
 
     def test_fit_quality(self):
         ch = self.d['meta']['checks']

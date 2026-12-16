@@ -25,14 +25,19 @@ Each hospital's total change is CMS's own estimate, from the final rule's hospit
 much of a hospital's payments are 340B drugs, so the split is modeled, and the last line (everything else) is whatever is
 left of CMS's number.
 
-- **Drug share:** each hospital's Medicare outpatient drug charges as a share of its Medicare outpatient charges (cost
-  report worksheet D part V), converted to a payment share with one national factor.
+- **Drug share:** each hospital's Medicare outpatient drug charges as a share `c` of its Medicare outpatient charges (cost
+  report worksheet D part V), converted to a payment share with one national factor applied to the odds:
+  `ρc / (ρc + 1 − c)`, ρ fitted to Table 112 (1.1).
 - **340B drug share:** a 3-to-1 blend of (a) the share that, with the rule's other changes at their typical size, leaves
-  CMS's number, and (b) the hospital's own 340B history from CMS's 2023 remedy file, grown to today's volume. Scaled so the
-  national cut equals CMS's $4.65 billion. Only hospitals with an HRSA 340B registration in force during 2025 (the year of
-  claims CMS simulated) get a cut; rural sole community hospitals are exempt.
+  CMS's number, and (b) the hospital's own 340B history from CMS's 2023 remedy file, grown to today's volume. Each estimate
+  is held between 0 and 95% of payments; the blend is scaled so the national cut equals CMS's $4.65 billion. Only hospitals
+  with an HRSA 340B registration in force during 2025 (the year of claims CMS simulated) get a cut; rural sole community
+  hospitals are exempt.
+- **Guards:** total drug share is raised to at least the 340B share, and no share exceeds 95% of payments (how often each
+  binds: `pipeline/out/checks.txt`).
 - **Remedy offset:** CMS's Addendum R lists who pays it; its size is the ratio of the two 2027 conversion factors, applied
-  the way CMS's estimate applies it.
+  the way CMS's estimate applies it (to the whole payment; CMS: "reduces overall provider payment by 2.0 percent", p. 1216).
+- **Precision:** payments are published to the cent, as CMS's impact file has them.
 
 Checks, in `pipeline/out/checks.txt`:
 - Summed by hospital group, the model matches CMS's own 340B results (final rule Table 112, column 4) for all 50 groups

@@ -14,9 +14,10 @@ TARGET_CUT = 4.65e9        # CMS: 340B drug payments fall about $4.65 billion, c
 CF_2026 = 91.415           # CY 2026 conversion factor (PI p. 1220)
 CF_2027 = 99.970           # CY 2027 conversion factor (PI p. 110)
 CF_2027_OFFSET = 98.011    # ... for providers subject to the 340B remedy offset (PI p. 110)
-# The offset factor, $98.011 / $99.970. CMS's impact estimate applies it to a hospital's whole 2027 payment: Table 112
-# column 8 shows -2.0 for every group, drug-heavy ones included, and CMS says the offset "reduces overall provider payment
-# by 2.0 percent" (PI p. 1216). So the offset line is the hospital's 2027 payment over the factor, less the payment.
+# The offset factor, $98.011 / $99.970. CMS's impact estimate applies it to a hospital's whole 2027 payment: CMS says the
+# offset "reduces overall provider payment by 2.0 percent" (PI p. 1216), and Table 112 column 8 (PI pp. 1223-26) shows -2.0
+# for the most drug-heavy groups (column 8 varies by group, 0.0 to -2.0). So the offset line is the hospital's 2027
+# payment over the factor, less the payment. In claims it falls on non-drug services only (PI pp. 552, 1209).
 OFFSET_FACTOR = CF_2027_OFFSET / CF_2027
 OFFSET = 1 / OFFSET_FACTOR - 1   # share of the hospital's (offset-reduced) 2027 payment that the offset took: 1.999%
 TARGET_OFFSET = 1.6e9      # CMS: the offset reduces OPPS spending about $1.6 billion in CY 2027 (PI pp. 1208-1209)
@@ -93,7 +94,8 @@ def fit(hospitals, rho, weight):
     out = []
     for h in hospitals:
         b = clamp(kappa * h['_blend']) if h['candidate'] else 0.0
-        s = min(max(h['_s'], b), CAP)  # total drugs at least the 340B drugs; some non-drug services always remain
+        s0 = min(h['_s'], CAP)
+        s = max(s0, b)  # total drugs at least the 340B drugs (b is already at most CAP); some non-drug services remain
         nd = h['m'] * (1 - s)
         cut = -CUT * b * h['m']
         gain = GAIN * nd
@@ -103,8 +105,11 @@ def fit(hospitals, rho, weight):
             lo_hi = [clamp(kappa * h['_imp'])] + ([clamp(kappa * h['_hist'])] if h['_hist'] is not None else [])
         else:
             lo_hi = [0.0]
+        capped = h['candidate'] and (h['_imp'] >= CAP or (h['_hist'] is not None and h['_hist'] >= CAP))
         out.append(dict(h, s=s, b=b, nd=nd, cut=cut, gain=gain, off=off, other=net - cut - gain - off, net=net,
-                        b_lo=min(lo_hi), b_hi=max(lo_hi)))
+                        b_lo=min(lo_hi), b_hi=max(lo_hi),
+                        # Where the guards bound, for the Methods counts: the floor's lost raise, and a capped estimate.
+                        floor_raise_removed=GAIN * h['m'] * (s - s0), capped=capped))
     return out, dict(rho=rho, weight=weight, everything_else=everything_else, growth=growth, kappa=kappa)
 
 

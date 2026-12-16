@@ -43,17 +43,19 @@ test('decode: both null gives net null, not 0', () => {
 test('totals leave a null-net hospital out of every sum and count', () => {
   const d = variant({ 0: { n: null } });
   const x0 = clean.hospitals[0];
+  // Payments carry cents, so sums are floats: equal to the cent.
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} vs ${b}`);
   const T = d.totals, T0 = clean.totals;
-  assert.equal(T.m, T0.m - x0.m);
-  assert.equal(T.net, T0.net - x0.net);
+  near(T.m, T0.m - x0.m);
+  near(T.net, T0.net - x0.net);
   assert.equal(T.gainers + T.losers, T0.gainers + T0.losers - 1);
   const g = x0.group;
-  assert.equal(T.groups[g].m, T0.groups[g].m - x0.m);
-  assert.equal(T.groups[g].net, T0.groups[g].net - x0.net);
+  near(T.groups[g].m, T0.groups[g].m - x0.m);
+  near(T.groups[g].net, T0.groups[g].net - x0.net);
   assert.ok(Number.isFinite(T.groups[g].pct) && Number.isFinite(T.top50LossShare));
   const s = T.states.find((s) => s.st === x0.st), s0 = T0.states.find((s) => s.st === x0.st);
-  assert.equal(s.m, s0.m - x0.m);
-  assert.equal(s.net, s0.net - x0.net);
+  near(s.m, s0.m - x0.m);
+  near(s.net, s0.net - x0.net);
   assert.ok(Number.isFinite(s.pct) && s.pct === s.pct);
   assert.ok(T.states.every((s) => Number.isFinite(s.pct)));
 });

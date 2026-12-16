@@ -20,6 +20,8 @@ from swap import model  # noqa: E402
 from swap.table112 import TABLE, groups  # noqa: E402
 
 DER = HERE / 'derived'
+# Cost reports that look incomplete: a hospital paid over LOW_DRUG_PAY reporting drug charges under LOW_DRUG_SHARE.
+LOW_DRUG_PAY, LOW_DRUG_SHARE = 5e6, 0.02
 HISTORY_WEIGHT = 0.75  # weight on the implied estimate; see methods (precision-weighted, both sources' error measured)
 RHO_GRID = [round(0.80 + 0.05 * i, 2) for i in range(25)]
 
@@ -179,6 +181,9 @@ def main():
     # Break-even: the 340B drug share at which the cut equals the raise, for a hospital whose drugs are all 340B.
     breakeven = model.GAIN / (model.GAIN + model.CUT)
     worst = max(table_rows, key=lambda x: abs(x[2] - x[3]))
+    cands = [r for r in res if r['candidate']]
+    fp = [r for r in res if r['ownership'] == '2']  # CMS's ownership code: for-profit
+    floor_removed = sum(r['floor_raise_removed'] for r in res)
     checks = {
         'hospitals': len(res), 'cms_hospitals_table112': TABLE['ALL'][0],
         'pay_2026': M, 'pay_2027': N, 'net': N - M, 'net_pct': pct(N - M, M),
@@ -195,6 +200,25 @@ def main():
         'no_cost_report': sum(1 for r in res if not r['has_cost_report']),
         'flipped_to_gain': sum(1 for r in res if r['p_net'] is not None and r['p_net'] < 0 and r['n'] > r['m']),
         'flipped_to_loss': sum(1 for r in res if r['p_net'] is not None and r['p_net'] >= 0 and r['n'] < r['m']),
+        # Where the model's guards bind (model.fit, step 3): the floor lifts total drugs to the 340B drugs, the cap holds
+        # either at 95%. The raise the floor removes is the raise the cost-report share alone would have given.
+        'floor_hospitals': sum(1 for r in res if r['floor_raise_removed'] > 0),
+        'floor_raise_removed': floor_removed,
+        'raise_vs_cut_pct_no_floor': pct(gain + floor_removed, -cut),
+        'cap_hospitals': sum(1 for r in res if r['capped']),
+        'cap_on_history': sum(1 for r in res if r['capped'] and r['_hist'] is not None and r['_hist'] >= model.CAP),
+        # Cost reports that look incomplete: a sizable hospital reporting almost no drug charges.
+        'low_drug_share': sum(1 for r in res
+                              if r['has_cost_report'] and r['m'] > LOW_DRUG_PAY and r['charge_share'] < LOW_DRUG_SHARE),
+        'implied_zero': sum(1 for r in cands if r['_imp'] <= 0),
+        'candidates': len(cands),
+        # CMS codes ownership; Table 112 counts its own proprietary row. Some CMS-coded for-profits are in 340B (HRSA
+        # lists a DSH registration for them, likely after an ownership change), so they are 340B hospitals here.
+        'forprofit_cms_coded': len(fp),
+        'forprofit_exempt': sum(1 for r in fp if status(r) == 'exempt'),
+        'forprofit_hrsa': sum(1 for r in fp if status(r) in ('340b', 'left', 'new')),  # registered in 2025 or now
+        'forprofit_table112': TABLE['PROP'][0],
+        'forprofit_with_cut': sum(1 for r in fp if r['cut'] < 0),
     }
     (HERE / 'out').mkdir(exist_ok=True)
     (HERE / 'out' / 'checks.json').write_text(json.dumps(checks, indent=2, default=str) + '\n', encoding='utf-8')
@@ -221,12 +245,26 @@ def main():
         'Status: %s' % checks['status_counts'],
         'No cost report (median drug share used): %d' % checks['no_cost_report'],
         'Break-even 340B drug share (all drugs 340B): %.1f%%' % (100 * breakeven),
+        'Floor (total drugs >= 340B drugs) binds for %d hospitals, removing $%.0fM of raise; cap (95%%) binds on an estimate for %d'
+        % (checks['floor_hospitals'], checks['floor_raise_removed'] / 1e6, checks['cap_hospitals']),
+        'Implied 340B share of 0: %d of %d candidates' % (checks['implied_zero'], checks['candidates']),
+        'Cost report drug charges under %.0f%% at hospitals paid over $%.0fM: %d'
+        % (100 * LOW_DRUG_SHARE, LOW_DRUG_PAY / 1e6, checks['low_drug_share']),
+        'For-profit (CMS ownership code): %d (Table 112: %d); %d rural SCH, %d on HRSA\'s 340B list, %d with a modeled cut'
+        % (checks['forprofit_cms_coded'], TABLE['PROP'][0], checks['forprofit_exempt'], checks['forprofit_hrsa'],
+           checks['forprofit_with_cut']),
         '',
         'Table 112 column 4, model vs CMS:',
     ] + ['  %-10s n=%-5d model %6.2f  CMS %5.1f' % r for r in sorted(table_rows)]
     (HERE / 'out' / 'checks.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     print('\n'.join(lines[:22]))
     write_site(res, scal, checks)
+
+
+def cents(x):
+    """Dollars to the cent, as CMS's impact file carries them: a hospital paid $96 a year keeps its exact percent."""
+    v = round(x, 2)
+    return int(v) if v == int(v) else v
 
 
 # Every published column: (name in swap.json, name in the download CSV or None, value). One list, so the JSON and the CSV
@@ -236,12 +274,12 @@ COLUMNS = [
     ('name', 'name', lambda r: r['name']),
     ('city', 'city', lambda r: r['city']),
     ('st', 'state', lambda r: r['state']),
-    ('m', 'cms_est_2026_opps_payment', lambda r: round(r['m'])),
-    ('n', 'cms_est_2027_opps_payment', lambda r: round(r['n'])),
-    ('cut', 'modeled_340b_drug_cut', lambda r: round(r['cut'])),
-    ('gain', 'modeled_nondrug_raise', lambda r: round(r['gain'])),
-    ('off', 'modeled_remedy_offset', lambda r: round(r['off'])),
-    ('other', 'everything_else', lambda r: round(r['other'])),
+    ('m', 'cms_est_2026_opps_payment', lambda r: cents(r['m'])),
+    ('n', 'cms_est_2027_opps_payment', lambda r: cents(r['n'])),
+    ('cut', 'modeled_340b_drug_cut', lambda r: cents(r['cut'])),
+    ('gain', 'modeled_nondrug_raise', lambda r: cents(r['gain'])),
+    ('off', 'modeled_remedy_offset', lambda r: cents(r['off'])),
+    ('other', 'everything_else', lambda r: cents(r['other'])),
     ('b', 'modeled_340b_drug_share', lambda r: round(r['b'], 3)),
     ('bLo', 'modeled_340b_drug_share_low', lambda r: round(r['b_lo'], 3)),
     ('bHi', 'modeled_340b_drug_share_high', lambda r: round(r['b_hi'], 3)),
@@ -255,7 +293,9 @@ COLUMNS = [
 ]
 # The checks the page quotes.
 PAGE_CHECKS = ('hospitals', 'table112_rms_points', 'nondrug_raise_total', 'nondrug_raise_vs_cut_pct', 'offset_total',
-               'offset_hospitals', 'flipped_to_gain', 'flipped_to_loss')
+               'offset_hospitals', 'flipped_to_gain', 'flipped_to_loss', 'floor_hospitals', 'floor_raise_removed',
+               'raise_vs_cut_pct_no_floor', 'cap_hospitals', 'cap_on_history', 'low_drug_share', 'implied_zero', 'candidates', 'forprofit_cms_coded', 'forprofit_table112', 'forprofit_exempt', 'forprofit_hrsa',
+               'forprofit_with_cut')
 
 
 def write_site(res, scal, checks):
@@ -263,7 +303,8 @@ def write_site(res, scal, checks):
     rows = [[get(r) for _, _, get in COLUMNS] for r in res]
     meta = dict(
         constants=dict(oldRate=model.OLD_RATE, discount=round(1 - model.NEW_RATE, 4), cut=model.CUT, gain=model.GAIN, targetCut=model.TARGET_CUT,
-                       cf2027=model.CF_2027, cf2027Offset=model.CF_2027_OFFSET),
+                       cf2027=model.CF_2027, cf2027Offset=model.CF_2027_OFFSET, cap=model.CAP,
+                       lowDrugPay=LOW_DRUG_PAY, lowDrugShare=LOW_DRUG_SHARE),
         fit={k: round(v, 4) for k, v in scal.items()},
         checks={k: checks[k] for k in PAGE_CHECKS},
         table112={g: list(v) for g, v in TABLE.items()},
@@ -280,7 +321,7 @@ def write_site(res, scal, checks):
         w = csv.writer(f, lineterminator='\n')
         w.writerow([h for h, _ in csv_cols] + ['cms_net_change'])
         for r in res:
-            w.writerow([get(r) for _, get in csv_cols] + [round(r['n']) - round(r['m'])])
+            w.writerow([get(r) for _, get in csv_cols] + [cents(cents(r['n']) - cents(r['m']))])
 
 if __name__ == '__main__':
     main()

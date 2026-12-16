@@ -65,5 +65,18 @@
   },
   "no_cost_report": 46,
   "flipped_to_gain": 77,
-  "flipped_to_loss": 29
+  "flipped_to_loss": 29,
+  "floor_hospitals": 457,
+  "floor_raise_removed": 237802206.2587011,
+  "raise_vs_cut_pct_no_floor": 103.20844018811873,
+  "cap_hospitals": 39,
+  "cap_on_history": 38,
+  "low_drug_share": 208,
+  "implied_zero": 170,
+  "candidates": 1130,
+  "forprofit_cms_coded": 1106,
+  "forprofit_exempt": 50,
+  "forprofit_hrsa": 21,
+  "forprofit_table112": 1106,
+  "forprofit_with_cut": 10
 }
