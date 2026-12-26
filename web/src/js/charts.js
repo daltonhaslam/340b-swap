@@ -31,7 +31,7 @@ export function ledger(data) {
 // 2. The rate presets for the scatter step's slider.
 const PRESETS = [
   { d: -0.06, label: 'No cut', note: 'ASP + 6%, the 2023–2026 rate' },
-  { d: 0.225, label: 'ASP − 22.5%', note: 'the 2018–2022 rate the Supreme Court struck down' },
+  { d: 0.225, label: 'ASP − 22.5%', note: 'the 2018–2022 rate, ended after the Supreme Court ruled against it' },
   { d: 0.28, label: 'ASP − 28%', note: 'the final 2027 rate' },
   { d: 0.334, label: 'ASP − 33.4%', note: 'CMS’s survey result and July proposal' },
 ];

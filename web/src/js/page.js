@@ -53,8 +53,8 @@ export function renderPage(data) {
       step('swarm', 'step-1',
         h('p', { class: 'kicker' }, `Medicare outpatient payments, 2027. As of ${AS_OF}.`),
         h('h1', { id: 'h1' }, 'On January 1, Medicare moves ', h('span', { class: 'nowrap' }, '$4.65 billion'), ' between hospitals.'),
-        h('p', { class: 'dek' }, 'It will pay much less for drugs hospitals buy at the 340B discount, and spend the savings paying every hospital 7.5% more '
-          + 'for everything else. Each dot is one hospital, placed by how much CMS expects its outpatient payments to change.'),
+        h('p', { class: 'dek' }, 'It will pay much less for drugs hospitals buy at the 340B discount, and spend the savings paying every hospital in its outpatient '
+          + 'payment system 7.5% more for everything else. Each dot is one hospital, placed by how much CMS expects its outpatient payments to change.'),
         h('div', { class: 'counts' },
           h('p', { class: 'cnt neg' }, h('strong', null, count(T.losers)), ' hospitals get less'),
           h('p', { class: 'cnt pos' }, h('strong', null, count(T.gainers)), ' get more')),
@@ -98,11 +98,12 @@ export function renderPage(data) {
       h('p', null, 'From January 1, 2027, Medicare pays ASP minus 28% for drugs a hospital bought through 340B. That is 32% less per dose. '
         + 'CMS estimates the cut at $4.65 billion in a year, counting patients’ copays ', pi('1213'), '. The law requires these changes '
         + 'to be budget neutral, so the same $4.65 billion goes back out as a 7.5% raise on everything that isn’t a separately paid drug, '
-        + 'at every hospital paid this way ', pi('110, 1213'), '.')),
+        + 'at every hospital paid this way ', pi('11, 110, 1213'), '.')),
     h('div', { class: 'wide' }, ledger(data)),
     h('div', { class: 'col' },
       h('p', null, 'Three groups don’t take the drug cut: rural sole community hospitals, children’s hospitals and cancer hospitals ', pi('661'), '. '
-        + 'Vaccines and new drugs still on pass-through status are exempt too. Every hospital gets the raise.'),
+        + 'Vaccines, new drugs still on pass-through status and qualifying non-opioid pain drugs are exempt too ', pi('650'), '. '
+        + 'Every hospital in the outpatient payment system gets the raise.'),
       h('p', null, 'A second, smaller cut rides along. From 2018 to 2022 Medicare paid 340B drugs at ASP minus 22.5%, raised everything else to '
         + 'match, and lost in the Supreme Court (', h('i', null, 'American Hospital Association v. Becerra'), ', 2022). It repaid the 340B '
         + 'hospitals about $9 billion (CMS’s 2023 remedy file, Addendum AAA), then started taking back the $7.8 billion CMS says '
