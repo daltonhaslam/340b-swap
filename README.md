@@ -4,8 +4,8 @@
 
 Medicare will pay much less for outpatient drugs that hospitals buy through the 340B discount program: ASP minus 28%, down
 from ASP plus 6%. The law keeps the change budget neutral, so the same $4.65 billion goes back out as a 7.5% raise on
-everything else every outpatient hospital is paid for. This site shows which side of that trade each of 3,502 hospitals
-lands on, and why.
+everything else for every hospital in Medicare's outpatient payment system. This site shows which side of that trade
+each of 3,502 hospitals lands on, and why.
 
 Live site: **https://340b-swap.vercel.app**
 

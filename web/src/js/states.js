@@ -55,7 +55,7 @@ function stateMain(s) {
   return [
     h('div', { class: 'col' },
       h('h1', { id: 'state-h' }, `${s.name}: Medicare’s 2027 340B swap, hospital by hospital`),
-      h('p', null, 'On Jan. 1, 2027, Medicare cuts payments for 340B drugs and pays every hospital 7.5% more for everything else. '
+      h('p', null, 'On Jan. 1, 2027, Medicare cuts payments for 340B drugs and pays every hospital in its outpatient payment system 7.5% more for everything else. '
         + `Each row is one hospital in ${s.name}: CMS’s estimate of its 2027 outpatient payment change, and the parts of it.`),
       h('p', { class: 'small' }, source),
       links()),
