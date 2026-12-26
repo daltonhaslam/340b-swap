@@ -1,6 +1,7 @@
 // Hospital search: an ARIA combobox over name, city, state and CCN.
 import { h } from './dom.js';
 import { pct, stateName } from './format.js';
+import { NOT_IN_ESTIMATE } from './site.js';
 
 const MAX = 8;
 
@@ -27,7 +28,7 @@ export function mountSearch(root, data, { onSelect }) {
   });
   const list = h('ul', { id: 'find-list', role: 'listbox', class: 'find-list', hidden: true, 'aria-label': 'Matching hospitals' });
   const hint = h('p', { class: 'find-hint', id: 'find-hint' },
-    `All ${data.hospitals.length.toLocaleString('en-US')} hospitals in CMS’s estimate. Critical access and Maryland hospitals aren’t paid this way, so they aren’t here.`);
+    `All ${data.hospitals.length.toLocaleString('en-US')} hospitals in CMS’s estimate. Children’s, cancer, critical access, tribal and Maryland hospitals, among others, aren’t in it.`);
   input.setAttribute('aria-describedby', 'find-hint');
   root.append(h('label', { for: 'find', class: 'find-label' }, 'Find a hospital'), h('div', { class: 'find-box' }, input, list), hint);
 
@@ -56,7 +57,7 @@ export function mountSearch(root, data, { onSelect }) {
     h('span', { class: `find-net ${x.net == null ? '' : x.net < 0 ? 'neg' : 'pos'}` }, x.net == null ? 'no estimate' : pct(x.netPct)))));
     if (!results.length && input.value.trim()) {
       list.replaceChildren(h('li', { class: 'find-empty', role: 'option', 'aria-disabled': 'true' },
-        'No match. Maryland hospitals and critical access hospitals aren’t paid this way, so they aren’t here. '
+        `No match. ${NOT_IN_ESTIMATE} `
         + 'Otherwise, try fewer words, the city or the six-character CCN.'));
     }
     list.hidden = !input.value.trim();

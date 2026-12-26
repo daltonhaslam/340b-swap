@@ -2,7 +2,7 @@
 // Same data, same formatting as the hospital statement (statement.js), so a number reads the same in both places.
 import { h } from './dom.js';
 import { money, pct, count, stateName } from './format.js';
-import { SITE, RULE, AS_OF, CSV_PATH } from './site.js';
+import { NOT_IN_ESTIMATE, SITE, RULE, AS_OF, CSV_PATH } from './site.js';
 import { renderTopbar, renderFooter } from './page.js';
 import { attr, jsonLd, stateLd, stateUrl } from './discovery.js';
 
@@ -64,8 +64,8 @@ function stateMain(s) {
       h('thead', null, h('tr', null, COLS.map(([t]) => h('th', { scope: 'col' }, t)))),
       h('tbody', null, rows))),
     h('div', { class: 'col' },
-      h('p', { class: 'small' }, 'Dollars are Medicare payments plus patient copays, simulated by CMS from 2025 claims. Critical access and Maryland hospitals '
-        + 'are paid another way and aren’t in CMS’s estimate. Select a hospital for its full statement.')),
+      h('p', { class: 'small' }, 'Dollars are Medicare payments plus patient copays, simulated by CMS from 2025 claims. '
+        + `${NOT_IN_ESTIMATE} Select a hospital for its full statement.`)),
   ];
 }
 

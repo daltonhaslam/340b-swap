@@ -30,3 +30,7 @@ export const HCRIS = 'https://www.cms.gov/data-research/statistics-trends-and-re
 export const AS_OF_ISO = '2026-11-05';
 export const LICENSE = 'https://github.com/daltonhaslam/340b-swap/blob/main/LICENSE';
 export const DATA_YEAR = 'CY 2027';
+
+// Hospitals CMS leaves out of its impact file (final rule, pp. 1216–1217). Used on the story, the state pages and the search.
+export const NOT_IN_ESTIMATE = 'Children’s, cancer, critical access, Indian Health Service, tribal and Maryland hospitals, and those in Guam, '
+  + 'the U.S. Virgin Islands, American Samoa and the Northern Mariana Islands, aren’t in CMS’s estimate.';
