@@ -2,7 +2,7 @@
 // where main.js mounts the interactive pieces into the slots.
 import { h } from './dom.js';
 import { money, count, pct, stateName } from './format.js';
-import { SITE, AS_OF, DISCLAIMER, RULE, FEEDBACK, CSV_PATH, HRSA, HCRIS } from './site.js';
+import { NOT_IN_ESTIMATE, SITE, AS_OF, DISCLAIMER, RULE, FEEDBACK, CSV_PATH, HRSA, HCRIS } from './site.js';
 import { ledger, groupBars, raiseBar, stateTable } from './charts.js';
 
 const pi = (p) => h('span', { class: 'cite' }, `(final rule, p. ${p})`);
@@ -58,8 +58,7 @@ export function renderPage(data) {
         h('div', { class: 'counts' },
           h('p', { class: 'cnt neg' }, h('strong', null, count(T.losers)), ' hospitals get less'),
           h('p', { class: 'cnt pos' }, h('strong', null, count(T.gainers)), ' get more')),
-        h('p', { class: 'note' }, 'CMS’s estimate of every 2027 change to outpatient (OPPS) payments. Critical access and Maryland hospitals are paid '
-          + 'another way and aren’t in it. Scroll, or find a hospital above.')),
+        h('p', { class: 'note' }, `CMS’s estimate of every 2027 change to outpatient (OPPS) payments. ${NOT_IN_ESTIMATE} Scroll, or find a hospital above.`)),
       step('rows', 'step-2',
         h('h2', null, 'Nearly every loss is in one row'),
         h('p', null, `Sort the same dots by kind of hospital. The top row is the ${count(r340.n)} hospitals that were in 340B during 2025, `
@@ -159,8 +158,10 @@ export function renderPage(data) {
         h('p', null, 'CMS also notes patients pay 20% of the drug rate, so their copays on 340B drugs fall, by about $1.1 billion in 2027 (p. 656). '
           + 'Copays on other services rise with the raise.'))),
     h('div', { class: 'col' },
-      h('p', null, 'CMS based the cut on a survey of hospitals’ drug costs it ran from January to April 2026, the step the Supreme Court said '
-        + 'was missing in 2022 (p. 523). 43.6% of the 4,494 hospitals surveyed responded (p. 574). Lawsuits over the new cut, if any, '
+      h('p', null, 'CMS built the new rate from 340B ceiling prices and checked it against a survey of hospitals’ drug costs it ran from January '
+        + 'to April 2026 (pp. 634, 650). A survey is the step the Supreme Court said was missing in 2022 (p. 523). Of the 4,494 hospitals '
+        + 'surveyed, 43.6% answered, some only to decline; 29.8% reported drug costs (23.1% of 340B hospitals) (p. 574). CMS puts that rate at '
+        + '41.4% after merging subunits with their parent hospitals and dropping those with no sign of using the surveyed drugs (p. 578). Lawsuits over the new cut, if any, '
         + `aren’t reflected here; this page is current as of ${AS_OF}.`)));
 
   const methods = h('section', { class: 'sec methods', id: 'methods', 'aria-labelledby': 'mt-h' },
