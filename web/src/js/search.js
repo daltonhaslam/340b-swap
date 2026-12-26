@@ -28,7 +28,7 @@ export function mountSearch(root, data, { onSelect }) {
   });
   const list = h('ul', { id: 'find-list', role: 'listbox', class: 'find-list', hidden: true, 'aria-label': 'Matching hospitals' });
   const hint = h('p', { class: 'find-hint', id: 'find-hint' },
-    `All ${data.hospitals.length.toLocaleString('en-US')} hospitals in CMS’s estimate. Children’s, cancer, critical access, tribal and Maryland hospitals, among others, aren’t in it.`);
+    `All ${data.hospitals.length.toLocaleString('en-US')} hospitals in CMS’s estimate. Medicare-designated children’s and cancer hospitals, critical access, tribal and Maryland hospitals, and some others aren’t in it.`);
   input.setAttribute('aria-describedby', 'find-hint');
   root.append(h('label', { for: 'find', class: 'find-label' }, 'Find a hospital'), h('div', { class: 'find-box' }, input, list), hint);
 

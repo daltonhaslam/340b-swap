@@ -32,5 +32,6 @@ export const LICENSE = 'https://github.com/daltonhaslam/340b-swap/blob/main/LICE
 export const DATA_YEAR = 'CY 2027';
 
 // Hospitals CMS leaves out of its impact file (final rule, pp. 1216–1217). Used on the story, the state pages and the search.
-export const NOT_IN_ESTIMATE = 'Children’s, cancer, critical access, Indian Health Service, tribal and Maryland hospitals, and those in Guam, '
-  + 'the U.S. Virgin Islands, American Samoa and the Northern Mariana Islands, aren’t in CMS’s estimate.';
+// "Medicare-designated": hospitals such as Karmanos Cancer Center are paid under the usual rules and are in the file.
+export const NOT_IN_ESTIMATE = 'Medicare-designated children’s and cancer hospitals aren’t in CMS’s estimate, nor are critical access, '
+  + 'Indian Health Service, tribal and Maryland hospitals or those in Guam, the U.S. Virgin Islands, American Samoa and the Northern Mariana Islands.';

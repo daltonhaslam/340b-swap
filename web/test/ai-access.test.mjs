@@ -13,7 +13,7 @@ globalThis.document = document;
 globalThis.Node = Node;
 const { decode } = await import('../src/js/data.js');
 const { renderStatement } = await import('../src/js/statement.js');
-const { SITE, CSV_PATH } = await import('../src/js/site.js');
+const { SITE, CSV_PATH, NOT_IN_ESTIMATE } = await import('../src/js/site.js');
 const { stateList, renderStatePages, cell } = await import('../src/js/states.js');
 const { robotsTxt, sitemapXml, llmsTxt } = await import('../src/js/discovery.js');
 
@@ -177,4 +177,12 @@ test('every state page loads the query/hash-stripping script before the insights
   const built = readFileSync(root('docs/state/va/index.html'), 'utf8');
   const src = dom(built).querySelector('script[src^="/state/va-init."]').getAttribute('src');
   assert.match(readFileSync(root(`docs${src}`), 'utf8'), /beforeSend/);
+});
+
+test('who is not in the estimate: the wording matches the hospitals in the data', () => {
+  // Children's (xx33xx), critical access (xx13xx) and Maryland (21xxxx) provider numbers are absent...
+  assert.deepEqual(real.hospitals.filter((x) => /^(..33|..13|21)/.test(x.ccn)).map((x) => x.ccn), []);
+  // ...but hospitals with "cancer" or "children's" in their name are paid the usual way and are listed, so the wording must say which kind is out.
+  assert.ok(real.hospitals.some((x) => /cancer/i.test(x.name)));
+  assert.match(NOT_IN_ESTIMATE, /^Medicare-designated children’s and cancer hospitals/);
 });

@@ -161,7 +161,7 @@ export function renderPage(data) {
       h('p', null, 'CMS built the new rate from 340B ceiling prices and checked it against a survey of hospitals’ drug costs it ran from January '
         + 'to April 2026 (pp. 634, 650). A survey is the step the Supreme Court said was missing in 2022 (p. 523). Of the 4,494 hospitals '
         + 'surveyed, 43.6% answered, some only to decline; 29.8% reported drug costs (23.1% of 340B hospitals) (p. 574). CMS puts that rate at '
-        + '41.4% after dropping hospitals unlikely to buy the surveyed drugs (p. 578). Lawsuits over the new cut, if any, '
+        + '41.4% after merging subunits with their parent hospitals and dropping those with no sign of using the surveyed drugs (p. 578). Lawsuits over the new cut, if any, '
         + `aren’t reflected here; this page is current as of ${AS_OF}.`)));
 
   const methods = h('section', { class: 'sec methods', id: 'methods', 'aria-labelledby': 'mt-h' },
